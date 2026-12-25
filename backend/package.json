@@ -1,0 +1,14 @@
+{
+  "name": "phoneadmin",
+  "version": "1.0.0",
+  "description": "PhoneAdmin backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "telegraf": "^4.16.3",
+    "dotenv": "^16.4.7"
+  }
+}
