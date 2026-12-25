@@ -1,56 +1,156 @@
-
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PhoneAdmin Dashboard</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhoneAdmin Panel</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; background: #111; color: #eee; }
+  h1 { font-size: 18px; margin: 4px 0 12px; }
+  select, input, button { font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid #444; background: #222; color: #eee; }
+  button { cursor: pointer; background: #2563eb; border-color: #2563eb; }
+  button:active { background: #1d4ed8; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 8px 0; }
+  .grid button { width: 100%; font-size: 13px; padding: 7px 4px; background: #333; border-color: #555; }
+  #log { background: #000; border: 1px solid #333; border-radius: 8px; padding: 10px; min-height: 150px; white-space: pre-wrap; word-break: break-word; font-size: 14px; }
+  img { max-width: 100%; border-radius: 8px; margin-top: 6px; display: block; }
+  audio { width: 100%; margin-top: 6px; }
+  .status { font-size: 12px; color: #9ca3af; margin-bottom: 8px; }
+  .online { color: #22c55e; }
+  .offline { color: #ef4444; }
+</style>
 </head>
 <body>
-  <main class="container">
-    <header>
-      <h1>PhoneAdmin</h1>
-      <p>Telefon boshqaruv paneli</p>
-    </header>
+<h1>📱 PhoneAdmin boshqaruv paneli</h1>
 
-    <section class="card">
-      <h2>Server holati</h2>
-      <p id="status">Tekshirilmoqda...</p>
-      <button onclick="checkStatus()">Yangilash</button>
-    </section>
+<div class="row">
+  <select id="deviceSel" style="flex:1"></select>
+  <button onclick="loadDevices()">🔄</button>
+</div>
+<div class="status" id="status">Yuklanmoqda...</div>
 
-    <section class="grid">
-      <div class="card">
-        <h3>📱 Qurilma</h3>
-        <p id="device">Ulanmagan</p>
-      </div>
-      <div class="card">
-        <h3>🔋 Batareya</h3>
-        <p id="battery">—</p>
-      </div>
-      <div class="card">
-        <h3>💾 Xotira</h3>
-        <p id="storage">—</p>
-      </div>
-      <div class="card">
-        <h3>🌐 Internet</h3>
-        <p id="network">—</p>
-      </div>
-    </section>
+<div class="row">
+  <input id="argInput" placeholder="Qo‘shimcha: paket / URL / katalog" style="flex:1" />
+  <button onclick="sendCustom()">Yuborish</button>
+</div>
 
-    <h2>Funksiyalar</h2>
-    <section class="grid">
-      <div class="card"><h3>📱 Telefon ma'lumotlari</h3><p>Status, batareya, Wi-Fi</p></div>
-      <div class="card"><h3>🖥 Ekran</h3><p>Skrinshot va ruxsatli uzatish</p></div>
-      <div class="card"><h3>📷 Kamera va mikrofon</h3><p>Foydalanuvchi tasdig‘i bilan</p></div>
-      <div class="card"><h3>📍 Joylashuv</h3><p>Ruxsatli GPS</p></div>
-      <div class="card"><h3>📦 Ilovalar</h3><p>Ilovalar ma'lumotlari</p></div>
-      <div class="card"><h3>📁 Fayllar</h3><p>Tanlangan fayllar</p></div>
-      <div class="card"><h3>📨 SMS va aloqa</h3><p>Android ruxsatlari bilan</p></div>
-      <div class="card"><h3>📊 Faoliyat</h3><p>Ilova foydalanish statistikasi</p></div>
-    </section>
-  </main>
-  <script src="app.js"></script>
+<div class="grid" id="cmdGrid"></div>
+
+<div id="log">Natijalar shu yerda chiqadi...</div>
+
+<script>
+const commands = [
+  ["status","Holat"],["battery","Batareya"],["device","Qurilma"],["storage","Xotira"],
+  ["network","Internet"],["wifi","Wi-Fi"],["apps","Ilovalar"],
+  ["screenshot","Skrinshot"],["screen","Ekran start"],["stop_screen","Ekran stop"],
+  ["backcam","Orqa kamera"],["frontcam","Old kamera"],["livevideo","Jonli video"],
+  ["record","Audio yozish"],["stop_record","Yozishni to‘xtat"],
+  ["location","Joylashuv"],["stop_location","Joylashuv stop"],
+  ["appinfo","App info"],["launch","Ilovani ochish"],["block","Bloklash"],["unblock","Blokdan chiqar"],
+  ["files","Fayllar"],["download","Fayl yuklash"],["photos","Rasmlar"],["videos","Videolar"],
+  ["sms","SMS"],["contacts","Kontaktlar"],["calls","Qo‘ng‘iroqlar"],["notifications","Bildirishnoma"],
+  ["activity","RAM/CPU"],["usage","Foydalanish"]
+];
+
+const grid = document.getElementById("cmdGrid");
+commands.forEach(([cmd, label]) => {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.onclick = () => runCommand(cmd);
+  grid.appendChild(b);
+});
+
+let currentDevice = null;
+
+async function loadDevices() {
+  try {
+    const r = await fetch("/api/devices");
+    const d = await r.json();
+    const sel = document.getElementById("deviceSel");
+    const prev = sel.value;
+    sel.innerHTML = "";
+    (d.devices || []).forEach(dev => {
+      const o = document.createElement("option");
+      o.value = dev.id;
+      o.textContent = `${dev.model} (${dev.android}) ${dev.online ? "🟢" : "🔴"}`;
+      sel.appendChild(o);
+    });
+    if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    currentDevice = sel.value;
+    document.getElementById("status").innerHTML =
+      d.devices && d.devices.length ? `Qurilmalar: ${d.devices.length}` : "Qurilma yo‘q — Android ilovani ochib Pairing qiling";
+  } catch (e) {
+    document.getElementById("status").textContent = "Serverga ulanmadi: " + e.message;
+  }
+}
+
+document.getElementById("deviceSel").onchange = (e) => { currentDevice = e.target.value; };
+
+function log(html) {
+  const el = document.getElementById("log");
+  el.innerHTML = html + "<hr>" + el.innerHTML;
+}
+
+async function runCommand(cmd) {
+  const dev = document.getElementById("deviceSel").value || currentDevice;
+  if (!dev) { alert("Avval qurilma tanlang (Pairing qiling)"); return; }
+  const raw = document.getElementById("argInput").value.trim();
+  document.getElementById("argInput").value = "";
+  log(`⏳ /${cmd} yuborildi...`);
+  try {
+    const res = await fetch("/api/command", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ deviceId: dev, command: cmd, args: { raw } })
+    });
+    const j = await res.json();
+    if (!j.ok) { log("❌ Xato: " + j.error); return; }
+    waitResult(dev, j.commandId, cmd, Date.now());
+  } catch (e) { log("❌ " + e.message); }
+}
+
+function sendCustom() {
+  const cmd = prompt("Buyruq nomi (masalan: status, appinfo, download):");
+  if (cmd) runCommand(cmd.trim());
+}
+
+async function waitResult(dev, cmdId, cmd, start) {
+  const end = Date.now() + 20000;
+  while (Date.now() < end) {
+    await new Promise(r => setTimeout(r, 1500));
+    try {
+      const res = await fetch(`/api/results/${dev}`);
+      const j = await res.json();
+      const match = (j.results || []).find(r => r.ts >= start && r.result && (r.commandId === cmdId || !r.commandId));
+      if (match) { showResult(cmd, String(match.result)); return; }
+    } catch (e) {}
+  }
+  log(`⚠️ /${cmd} — 20s ichida javob kelmadi`);
+}
+
+function showResult(cmd, r) {
+  if (r.startsWith("IMG:")) {
+    log(`✅ /${cmd}<br><img src="data:image/jpeg;base64,${r.slice(4)}">`);
+  } else if (r.startsWith("IMG_MULTI:")) {
+    const arr = JSON.parse(r.slice(10));
+    log(`✅ /${cmd}<br>` + arr.map(b => `<img src="data:image/jpeg;base64,${b}">`).join(""));
+  } else if (r.startsWith("AUD:")) {
+    const rest = r.slice(4);
+    const i = rest.indexOf("|");
+    const b64 = i > 0 ? rest.slice(0, i) : rest;
+    log(`✅ /${cmd}<br><audio controls src="data:audio/mp4;base64,${b64}"></audio>`);
+  } else {
+    log(`✅ /${cmd}<br><pre style="margin:4px 0">${escapeHtml(r)}</pre>`);
+  }
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+}
+
+loadDevices();
+setInterval(loadDevices, 5000);
+</script>
 </body>
 </html>
