@@ -39,7 +39,6 @@ loadDb();
 // ---------- Pairing ----------
 app.post("/api/pair", (req, res) => {
   const { model, android, deviceId } = req.body;
-
   const id = deviceId || `dev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const token = `tok_${Math.random().toString(36).slice(2)}_${Date.now()}`;
 
@@ -57,7 +56,7 @@ app.post("/api/pair", (req, res) => {
   res.json({ ok: true, deviceId: id, token });
 });
 
-// ---------- Qurilmalar ro‘yxati ----------
+// ---------- Qurilmalar ----------
 app.get("/api/devices", (req, res) => {
   const devices = Object.values(db.devices).map((d) => ({
     ...d,
@@ -76,14 +75,15 @@ app.post("/api/command", (req, res) => {
     return res.status(404).json({ ok: false, error: "Qurilma topilmadi" });
   }
   if (!db.queues[deviceId]) db.queues[deviceId] = [];
+  const cmdId = `cmd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   db.queues[deviceId].push({
-    id: `cmd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    id: cmdId,
     command,
     args: args || {},
     ts: Date.now(),
   });
   saveDb();
-  res.json({ ok: true });
+  res.json({ ok: true, commandId: cmdId });
 });
 
 // ---------- Android poll ----------
@@ -117,12 +117,20 @@ app.post("/api/result", (req, res) => {
     error: error || null,
     ts: Date.now(),
   });
-  // Natijalar to‘planib ketmasin
   if (db.results[deviceId].length > 50) {
     db.results[deviceId] = db.results[deviceId].slice(-50);
   }
   saveDb();
   res.json({ ok: true });
+});
+
+// ---------- Sayt uchun natijalarni olish ----------
+app.get("/api/results/:deviceId", (req, res) => {
+  const { deviceId } = req.params;
+  if (!db.devices[deviceId]) {
+    return res.status(404).json({ ok: false, error: "Qurilma topilmadi" });
+  }
+  res.json({ ok: true, results: db.results[deviceId] || [] });
 });
 
 // ---------- Buyruqlar ro‘yxati ----------
@@ -180,9 +188,7 @@ const commandsList = [
 // ---------- Telegram bot ----------
 if (process.env.BOT_TOKEN && process.env.ADMIN_CHAT_ID) {
   const bot = new Telegraf(process.env.BOT_TOKEN);
-
-  const isAdmin = (ctx) =>
-    String(ctx.from?.id) === String(process.env.ADMIN_CHAT_ID);
+  const isAdmin = (ctx) => String(ctx.from?.id) === String(process.env.ADMIN_CHAT_ID);
 
   bot.use(async (ctx, next) => {
     if (!isAdmin(ctx)) {
@@ -193,18 +199,14 @@ if (process.env.BOT_TOKEN && process.env.ADMIN_CHAT_ID) {
   });
 
   bot.start((ctx) =>
-    ctx.reply(
-      "PhoneAdmin ishga tushdi.\n/devices — ulangan qurilmalar\n/help — buyruqlar"
-    )
+    ctx.reply("PhoneAdmin ishga tushdi.\n/devices — ulangan qurilmalar\n/help — buyruqlar")
   );
 
   bot.help((ctx) => ctx.reply(commandsList.join("\n")));
 
   bot.command("devices", async (ctx) => {
     const devices = Object.values(db.devices);
-    if (devices.length === 0) {
-      return ctx.reply("Qurilma yo‘q. Android ilovani oching.");
-    }
+    if (devices.length === 0) return ctx.reply("Qurilma yo‘q. Android ilovani oching.");
     const lines = devices.map((d, i) => {
       const on = Date.now() - d.lastSeen < 60000 ? "🟢 online" : "🔴 offline";
       return `${i + 1}. ${d.model} (Android ${d.android}) — ${on}\nID: ${d.id}`;
@@ -225,15 +227,10 @@ if (process.env.BOT_TOKEN && process.env.ADMIN_CHAT_ID) {
 
   for (const cmd of supported) {
     bot.command(cmd, async (ctx) => {
-      const device = Object.values(db.devices).find(
-        (d) => Date.now() - d.lastSeen < 120000
-      );
-      if (!device) {
-        return ctx.reply("Faol qurilma yo‘q. Android ilovani oching.");
-      }
+      const device = Object.values(db.devices).find((d) => Date.now() - d.lastSeen < 120000);
+      if (!device) return ctx.reply("Faol qurilma yo‘q. Android ilovani oching.");
 
       const rawArgs = ctx.message.text.split(" ").slice(1).join(" ").trim();
-
       if (!db.queues[device.id]) db.queues[device.id] = [];
       db.queues[device.id].push({
         id: `cmd_${Date.now()}`,
@@ -254,9 +251,8 @@ if (process.env.BOT_TOKEN && process.env.ADMIN_CHAT_ID) {
           const r = String(match.result);
           try {
             if (r.startsWith("IMG:")) {
-              const b64 = r.slice(4);
               await ctx.replyWithPhoto({
-                source: Buffer.from(b64, "base64"),
+                source: Buffer.from(r.slice(4), "base64"),
                 filename: "screen.jpg",
               });
             } else if (r.startsWith("IMG_MULTI:")) {
@@ -271,13 +267,9 @@ if (process.env.BOT_TOKEN && process.env.ADMIN_CHAT_ID) {
               const sep = rest.indexOf("|");
               const b64 = sep > 0 ? rest.slice(0, sep) : rest;
               const name = sep > 0 ? rest.slice(sep + 1) : "record.m4a";
-              await ctx.replyWithAudio({
-                source: Buffer.from(b64, "base64"),
-                filename: name,
-              });
+              await ctx.replyWithAudio({ source: Buffer.from(b64, "base64"), filename: name });
             } else {
-              const text = r.length > 4000 ? r.slice(0, 4000) + "\n..." : r;
-              await ctx.reply(`✅ /${cmd}:\n${text}`);
+              await ctx.reply(`✅ /${cmd}:\n${r.slice(0, 4000)}`);
             }
           } catch (e) {
             await ctx.reply(`Yuborishda xato: ${e.message}`);
