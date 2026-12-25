@@ -1,20 +1,55 @@
+
 <!DOCTYPE html>
 <html lang="uz">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PhoneAdmin</title>
+  <title>PhoneAdmin Dashboard</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="container">
-    <h1>PhoneAdmin</h1>
-    <p>Telefon boshqaruv paneli</p>
-    <div class="card">
+    <header>
+      <h1>PhoneAdmin</h1>
+      <p>Telefon boshqaruv paneli</p>
+    </header>
+
+    <section class="card">
       <h2>Server holati</h2>
       <p id="status">Tekshirilmoqda...</p>
       <button onclick="checkStatus()">Yangilash</button>
-    </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>📱 Qurilma</h3>
+        <p id="device">Ulanmagan</p>
+      </div>
+      <div class="card">
+        <h3>🔋 Batareya</h3>
+        <p id="battery">—</p>
+      </div>
+      <div class="card">
+        <h3>💾 Xotira</h3>
+        <p id="storage">—</p>
+      </div>
+      <div class="card">
+        <h3>🌐 Internet</h3>
+        <p id="network">—</p>
+      </div>
+    </section>
+
+    <h2>Funksiyalar</h2>
+    <section class="grid">
+      <div class="card"><h3>📱 Telefon ma'lumotlari</h3><p>Status, batareya, Wi-Fi</p></div>
+      <div class="card"><h3>🖥 Ekran</h3><p>Skrinshot va ruxsatli uzatish</p></div>
+      <div class="card"><h3>📷 Kamera va mikrofon</h3><p>Foydalanuvchi tasdig‘i bilan</p></div>
+      <div class="card"><h3>📍 Joylashuv</h3><p>Ruxsatli GPS</p></div>
+      <div class="card"><h3>📦 Ilovalar</h3><p>Ilovalar ma'lumotlari</p></div>
+      <div class="card"><h3>📁 Fayllar</h3><p>Tanlangan fayllar</p></div>
+      <div class="card"><h3>📨 SMS va aloqa</h3><p>Android ruxsatlari bilan</p></div>
+      <div class="card"><h3>📊 Faoliyat</h3><p>Ilova foydalanish statistikasi</p></div>
+    </section>
   </main>
   <script src="app.js"></script>
 </body>
