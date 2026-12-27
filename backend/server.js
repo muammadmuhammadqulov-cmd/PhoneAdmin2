@@ -1,4 +1,3 @@
-// backend/server.js
 const express = require('express');
 const cors = require('cors');
 const TelegramBot = require('node-telegram-bot-api');
