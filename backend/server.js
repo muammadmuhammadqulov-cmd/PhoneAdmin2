@@ -374,14 +374,24 @@ function sectionKeyboard(section, deviceId) {
     case 'msg':
       return [
         [B("📖 Ekran matni", r('msg_screen')), B("🔘 Tugmalar", r('msg_buttons'))],
-        [B("💬 Chatlar ro'yxati", r('msg_list')), B("🔍 Chat ochish", `ask:${deviceId}:msgopen`)],
-        [B("✉️ Xabar yuborish", `ask:${deviceId}:msgsend`)],
         [B("👆 Tugma bosish", `ask:${deviceId}:msgclick`)],
-        [B("✅ Avto javob ON", r('msg_auto_on')), B("❌ Avto javob OFF", r('msg_auto_off'))],
-        [B("➕ Qoida qo'shish", `ask:${deviceId}:msgrule`)],
-        [B("📄 Qoidalar (JSON)", r('msg_auto_json')), B("🗑 Qoidalarni tozalash", r('msg_auto_clear'))],
-        [B("📝 Default javob", `ask:${deviceId}:msgdef`)],
+        [B("📝 Matn yozish", `ask:${deviceId}:msgtype`)],
+        [B("🔍 Chat ochish", `ask:${deviceId}:msgopen`), B("💬 Chatlar", r('msg_list'))],
+        [B("✉️ Xabar yuborish", `ask:${deviceId}:msgsend`)],
+        [B("✅ Avto ON", r('msg_auto_on')), B("❌ Avto OFF", r('msg_auto_off'))],
+        [B("➕ Qoida", `ask:${deviceId}:msgrule`), B("📝 Default", `ask:${deviceId}:msgdef`)],
+        [B("📄 JSON", r('msg_auto_json')), B("🗑 Tozalash", r('msg_auto_clear'))],
+        [B("📱 Telefon boshqaruvi", `dmenu:${deviceId}:phone`)],
         [back]
+      ];
+    case 'phone':
+      return [
+        [B("💡 Ekranni yoqish", r('msg_power_on')), B("🏠 Bosh ekran", r('msg_home'))],
+        [B("⬅️ Orqaga (Back)", r('msg_back')), B("🪟 So'nggi ilovalar", r('msg_recents'))],
+        [B("☀️ Yorqinlik 100%", `bri:${deviceId}:100`), B("🔊 Ovoz 100%", `vol:${deviceId}:100`)],
+        [B("📸 Skrinshot", r('screenshot')), B("📺 Ekran ruxsati", r('screen'))],
+        [B("🔘 Ekran tugmalari", r('msg_buttons'))],
+        [B("⬅️ Orqaga", `dmenu:${deviceId}:msg`)]
       ];
     default:
       return deviceHomeMenu(deviceId).inline_keyboard;
@@ -396,7 +406,8 @@ const PROMPTS = {
   dl: { text: '⬇️ Fayl URL manzilini yuboring:', cmd: 'download' },
   msgopen: { text: '🔍 Chat nomini yuboring (masalan: Telegram yoki Instagram):', cmd: 'msg_open' },
   msgsend: { text: '✉️ Yuboriladigan xabar matnini kiriting:', cmd: 'msg_send' },
-  msgclick: { text: '👆 Bosiladigan tugma matnini kiriting:', cmd: 'msg_click' },
+  msgclick: { text: '👆 Tugma raqamini kiriting (masalan: 0, 1, 2...):', cmd: 'msg_click' },
+  msgtype: { text: '📝 Matn maydoniga yoziladigan matnni kiriting:', cmd: 'msg_type' },
   msgrule: { text: "➕ Qoida: kalit|javob ko'rinishida yuboring:", cmd: 'msg_auto_set' },
   msgdef: { text: '📝 Default avto javob matnini kiriting:', cmd: 'msg_auto_default' }
 };
