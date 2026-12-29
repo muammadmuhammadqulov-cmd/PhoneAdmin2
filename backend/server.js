@@ -389,16 +389,16 @@ function sectionKeyboard(section, deviceId) {
       ];
     case 'msg':
       return [
-        [B("📖 Ekran matni", r('msg_screen')), B("🔘 Ekran tugmalari", r('msg_buttons'))],
-        [B("🏠 Bosh ekran", r('msg_home')), B("⬅️ Orqaga (Back)", r('msg_back'))],
-        [B("🪟 So'nggi ilovalar", r('msg_recents')), B("💡 Ekranni yoqish", r('msg_power_on'))],
-        [B("🔍 Chat ochish (Telegram)", `run:${deviceId}:msg_open_tg`)],
-        [B("🔍 Chat ochish (Instagram)", `run:${deviceId}:msg_open_ig`)],
-        [B("📋 Chatlar ro'yxati", r('msg_list'))],
-        [B("✉️ Xabar yuborish (Test)", `run:${deviceId}:msg_send_test`)],
-        [B("✅ Avto javob ON", r('msg_auto_on')), B("❌ Avto javob OFF", r('msg_auto_off'))],
-        [B("📄 Qoidalar (JSON)", r('msg_auto_json')), B("🗑 Tozalash", r('msg_auto_clear'))],
-        [B("⬅️ Orqaga", `sel:${deviceId}`)]
+        [B("📖 Ekran matni", r('msg_screen')), B("🔘 Tugmalar", r('msg_buttons'))],
+        [B("👆 Tugma bosish", `ask:${deviceId}:msgclick`)],
+        [B("📝 Matn yozish", `ask:${deviceId}:msgtype`)],
+        [B("🔍 Chat ochish", `ask:${deviceId}:msgopen`), B("💬 Chatlar", r('msg_list'))],
+        [B("✉️ Xabar yuborish", `ask:${deviceId}:msgsend`)],
+        [B("✅ Avto ON", r('msg_auto_on')), B("❌ Avto OFF", r('msg_auto_off'))],
+        [B("➕ Qoida", `ask:${deviceId}:msgrule`), B("📝 Default", `ask:${deviceId}:msgdef`)],
+        [B("📄 JSON", r('msg_auto_json')), B("🗑 Tozalash", r('msg_auto_clear'))],
+        [B("📱 Telefon boshqaruvi", `dmenu:${deviceId}:phone`)],
+        [back]
       ];
     case 'phone':
       return [
