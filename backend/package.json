@@ -1,7 +1,7 @@
 {
-  "name": "phoneadmin",
+  "name": "phoneadmin-backend",
   "version": "1.0.0",
-  "description": "PhoneAdmin backend",
+  "description": "PhoneAdmin backend server and Telegram bot",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -12,6 +12,6 @@
     "node-telegram-bot-api": "^0.66.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=18.0.0"
   }
 }
