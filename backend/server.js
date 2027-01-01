@@ -339,8 +339,9 @@ function sectionKeyboard(section, deviceId) {
       ];
     case 'scr':
       return [
-        [B("📺 Ekran ruxsati / yoqish", r('screen')), B("🖼 Skrinshot", r('screenshot'))],
-        [B("⏹ Ekran uzatishni to'xtatish", r('stop_screen'))],
+        [B("📺 MediaProjection ruxsati", r('screen')), B("🖼 Skrinshot", r('screenshot'))],
+        [B("🟢 Jonli ekran + boshqaruv", r('start_screen')), B("🔴 Jonli ekranni to'xtatish", r('stop_screen_web'))],
+        [B("⏹ MediaProjection to'xtatish", r('stop_screen'))],
         [back]
       ];
     case 'med':
@@ -404,6 +405,7 @@ function sectionKeyboard(section, deviceId) {
       return [
         [B("💡 Ekranni yoqish", r('msg_power_on')), B("🏠 Bosh ekran", r('msg_home'))],
         [B("⬅️ Back", r('msg_back')), B("🪟 So'nggi ilovalar", r('msg_recents'))],
+        [B("🟢 Jonli ekran + boshqaruv", r('start_screen')), B("🔴 Jonli ekranni to'xtatish", r('stop_screen_web'))],
         [B("☀️ Yorqinlik 100%", `bri:${deviceId}:100`), B("🔊 Ovoz 100%", `vol:${deviceId}:100`)],
         [B("📸 Skrinshot", r('screenshot')), B("📺 Ekran ruxsati", r('screen'))],
         [B("🔘 Ekran tugmalari", r('msg_buttons'))],
