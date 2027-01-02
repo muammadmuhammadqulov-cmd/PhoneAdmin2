@@ -19,11 +19,6 @@ const pendingAppAction = new Map();
 const lastApps = new Map();
 const lastFiles = new Map();
 
-// Ekran oqimi uchun
-const screenFrames = new Map();  // deviceId -> Buffer (oxirgi JPEG)
-const screenClients = new Map(); // deviceId -> Set(res)
-const screenCmds = new Map();    // deviceId -> Array<{c,a}>
-
 let bot = null;
 let botReady = false;
 
@@ -290,152 +285,6 @@ app.get('/api/results/:deviceId', (req, res) => {
   res.json({ ok: true, results: results.get(req.params.deviceId) || [] });
 });
 
-// ================== SCREEN STREAMING ==================
-app.post('/api/screen/frame', (req, res) => {
-  try {
-    const { token, jpeg } = req.body || {};
-    const dev = findDeviceByToken(token);
-    if (!dev) return res.status(401).json({ ok: false, error: 'unauthorized' });
-    dev.lastSeen = now(); dev.online = true;
-    const buf = Buffer.from(jpeg, 'base64');
-    screenFrames.set(dev.deviceId, buf);
-    const clients = screenClients.get(dev.deviceId);
-    if (clients) {
-      for (const r of clients) {
-        try {
-          r.write('--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ' + buf.length + '\r\n\r\n');
-          r.write(buf);
-          r.write('\r\n');
-        } catch (_) {}
-      }
-    }
-    res.json({ ok: true });
-  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-});
-
-app.get('/api/screen/stream/:deviceId', (req, res) => {
-  const id = req.params.deviceId;
-  res.writeHead(200, {
-    'Content-Type': 'multipart/x-mixed-replace; boundary=frame',
-    'Cache-Control': 'no-cache',
-    'Connection': 'keep-alive'
-  });
-  let set = screenClients.get(id);
-  if (!set) { set = new Set(); screenClients.set(id, set); }
-  set.add(res);
-  const last = screenFrames.get(id);
-  if (last) {
-    res.write('--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ' + last.length + '\r\n\r\n');
-    res.write(last); res.write('\r\n');
-  }
-  req.on('close', () => { set.delete(res); });
-});
-
-app.post('/api/screen/cmd/:deviceId', (req, res) => {
-  const id = req.params.deviceId;
-  const { c, a } = req.body || {};
-  const q = screenCmds.get(id) || [];
-  q.push({ c, a: a || '', createdAt: now() });
-  screenCmds.set(id, q);
-  res.json({ ok: true, queued: q.length });
-});
-
-app.get('/api/screen/cmd', (req, res) => {
-  const auth = req.headers['authorization'] || '';
-  const token = auth.replace(/^Bearer\s+/i, '').trim();
-  const dev = findDeviceByToken(token);
-  if (!dev) return res.status(401).json({ ok: false, error: 'unauthorized' });
-  dev.lastSeen = now(); dev.online = true;
-  const q = screenCmds.get(dev.deviceId) || [];
-  const next = q.shift() || null;
-  if (q.length) screenCmds.set(dev.deviceId, q); else screenCmds.delete(dev.deviceId);
-  if (!next) return res.json({ ok: true, command: '', args: '' });
-  res.json({ ok: true, command: next.c, args: next.a });
-});
-
-app.get('/screen/:deviceId', (req, res) => {
-  const id = req.params.deviceId;
-  res.send(`<!doctype html>
-<html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Screen</title>
-<style>
-html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;user-select:none}
-#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;touch-action:none}
-img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
-</style></head><body>
-<div id="wrap"><img id="scr" src="/api/screen/stream/${id}" draggable="false"></div>
-<script>
-const wrap = document.getElementById('wrap');
-const scr = document.getElementById('scr');
-let downT = 0, startX = 0, startY = 0, moved = false, longTimer = null, active = false;
-
-function toPhone(clientX, clientY) {
-  const nw = scr.naturalWidth || scr.width;
-  const nh = scr.naturalHeight || scr.height;
-  if (!nw || !nh) return null;
-  const r = scr.getBoundingClientRect();
-  const imgRatio = nw / nh;
-  const boxRatio = r.width / r.height;
-  let dw, dh, ox, oy;
-  if (boxRatio > imgRatio) {
-    dh = r.height; dw = dh * imgRatio;
-    ox = r.left + (r.width - dw) / 2; oy = r.top;
-  } else {
-    dw = r.width; dh = dw / imgRatio;
-    ox = r.left; oy = r.top + (r.height - dh) / 2;
-  }
-  const nx = (clientX - ox) / dw;
-  const ny = (clientY - oy) / dh;
-  if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return null;
-  return [Math.round(nx * nw), Math.round(ny * nh)];
-}
-
-async function send(c, a) {
-  try {
-    await fetch('/api/screen/cmd/${id}', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ c, a: a || '' })
-    });
-  } catch (e) {}
-}
-
-wrap.addEventListener('pointerdown', e => {
-  e.preventDefault();
-  active = true; moved = false;
-  downT = Date.now(); startX = e.clientX; startY = e.clientY;
-  longTimer = setTimeout(() => {
-    if (active && !moved) {
-      const p = toPhone(startX, startY);
-      if (p) send('long_press', p[0] + ',' + p[1]);
-      active = false;
-    }
-  }, 550);
-});
-wrap.addEventListener('pointermove', e => {
-  if (!active) return;
-  if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
-    moved = true; clearTimeout(longTimer);
-  }
-});
-wrap.addEventListener('pointerup', e => {
-  if (!active) return;
-  active = false; clearTimeout(longTimer);
-  const p1 = toPhone(startX, startY);
-  const p2 = toPhone(e.clientX, e.clientY);
-  if (!p1) return;
-  if (moved) {
-    if (p2) send('swipe', p1[0] + ',' + p1[1] + ',' + p2[0] + ',' + p2[1]);
-  } else if ((Date.now() - downT) < 550) {
-    send('tap', p1[0] + ',' + p1[1]);
-  }
-});
-wrap.addEventListener('pointercancel', () => { active = false; clearTimeout(longTimer); });
-wrap.addEventListener('contextmenu', e => e.preventDefault());
-</script></body></html>`);
-});
-
 // ================== MENUS ==================
 const B = (text, data) => ({ text, callback_data: data });
 
@@ -661,17 +510,6 @@ function registerHandlers(b) {
         const dev = devices.get(deviceId);
         if (!dev) return b.sendMessage(chatId, 'Qurilma topilmadi.');
 
-        if (cmd === 'start_screen') {
-          queueCmd(deviceId, 'start_screen', {}, chatId);
-          const domain = RENDER_URL.replace(/\/+$/, '');
-          return b.sendMessage(chatId, `🟢 Jonli ekran yoqilmoqda...\n\nHavola: ${domain}/screen/${deviceId}`, {
-            disable_web_page_preview: true
-          });
-        }
-        if (cmd === 'stop_screen_web') {
-          queueCmd(deviceId, 'stop_screen_web', {}, chatId);
-          return b.sendMessage(chatId, '🔴 Jonli ekran to\'xtatilmoqda...');
-        }
         if (cmd === 'msg_open_tg') {
           queueCmd(deviceId, 'msg_open', { raw: 'Telegram' }, chatId);
           return b.sendMessage(chatId, '⏳ Telegram chat ochilmoqda...');
@@ -795,13 +633,12 @@ async function startBot() {
   }
 }
 
-// Keep-alive har 2 daqiqada (Koyeb uxlab qolmasligi uchun)
 setInterval(() => {
   const https = require('https');
   https.get(RENDER_URL + '/health', (res) => {
     console.log('Keep-alive:', res.statusCode);
   }).on('error', (e) => console.error('Keep-alive xato:', e.message));
-}, 2 * 60 * 1000);
+}, 4 * 60 * 1000);
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log('PhoneAdmin backend ishlayapti: ' + PORT);
